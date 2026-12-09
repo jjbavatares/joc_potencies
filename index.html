@@ -134,6 +134,141 @@ for(let b=2;b<=9;b++)for(let a=1;a<=9;a++)for(let c=a;c<=9;c++){
  if(b*b+a*c>=100) continue;
  add(1,"two",[b,a,c],"Calcula "+power(b,2)+" + "+a+" · "+c+".",b*b+a*c,"Fes la potència i el producte abans de sumar.",power(b,2)+" = "+b*b+" i "+a+" · "+c+" = "+a*c+". La suma és "+(b*b+a*c)+".");
 }
+// Conservem activitats breus del banc anterior per repassar els fonaments.
+const previous = bank.splice(0);
+function selectEvenly(items, count) {
+ if(items.length<count)throw new Error("Banc insuficient: "+items.length+" de "+count);
+ return Array.from({length:count},(_,i)=>items[Math.floor((i+.5)*items.length/count)]);
+}
+for(const [type,count] of [["base",36],["exponent",36],["write",36],["value",20],["plus",30],["two",50]]) {
+ bank.push(...selectEvenly(previous.filter(q=>q.type===type),count));
+}
+
+const candidates = new Map();
+const frac = (numerator,denominator) => "⟦"+numerator+"¦"+denominator+"⟧";
+const asPower = (base,exponent) => base+"^"+exponent;
+const multiply = (...terms) => terms.join(" · ");
+const asSingle = (expression,base) => "Expressa "+expression+" com una sola potència amb base "+base+".";
+const words = ["","u","dos","tres","quatre","cinc","sis","set","vuit","nou","deu","onze","dotze"];
+const smallBases = [2,3,4,5,6,7,8,9,11,12];
+const keepBase = "Mantén la base.";
+function propose(type,level,values,prompt,answer,hint,why,format="number") {
+ if(!candidates.has(type))candidates.set(type,[]);
+ candidates.get(type).push({type,level,values,prompt,answer,hint,why,format});
+}
+
+for(const b of smallBases)for(const e of [2,3,4,5]){
+ const name=e===2?words[b]+" al quadrat":e===3?words[b]+" al cub":words[b]+" elevat a "+words[e];
+ propose("lectura",0,[b,e],"Escriu «"+name+"» en forma de potència.",asPower(b,e),
+  "Identifica la base i l’exponent. «Al quadrat» indica 2 i «al cub» indica 3.",
+  "La base és "+b+" i l’exponent és "+e+": "+power(b,e)+".","power");
+}
+for(let b=1;b<=40;b++)for(let e=1;e<=5;e++){
+ if(b===10||(b>=2&&b<=9&&e>=2)||b**e>20000)continue;
+ const expanded = e===1?String(b):multiply(...Array(e).fill(b));
+ propose("calcul",e<=2?0:1,[b,e],"Calcula el valor de "+power(b,e)+".",b**e,
+  e===1?"Una potència d’exponent 1 és igual a la base.":"Escriu un producte de factors iguals a la base. L’exponent indica quants factors hi ha.",
+  power(b,e)+" = "+expanded+(e>1?" = "+(b**e):"")+".");
+}
+for(let b=2;b<=27;b++){
+ if(b===10)continue;
+ propose("quadrat",0,[b],"Completa □² = "+(b*b)+". Escriu la base positiva.",b,
+  "Busca un nombre que, multiplicat per si mateix, doni el resultat indicat.",
+  b+" · "+b+" = "+(b*b)+". La base és "+b+".");
+}
+
+for(let b=2;b<=8;b++)for(let c=2;c<=8;c++)for(const e of [2,3])for(const f of [2,3]){
+ const x=b**e,y=c**f, a=power(b,e),z=power(c,f);
+ if(x<=y)continue;
+ for(const op of ["+","−"]){
+  const value=op==="+"?x+y:x-y;
+  propose("suma-resta",1,[b,e,c,f,op],"Calcula "+a+" "+op+" "+z+".",value,
+   "Calcula les dues potències abans de fer la suma o la resta.",
+   a+" = "+x+" i "+z+" = "+y+". Així, "+x+" "+op+" "+y+" = "+value+".");
+ }
+}
+
+for(const b of smallBases){
+ const p=e=>power(b,e);
+ for(let a=1;a<=5;a++)for(let d=a;d<=6;d++)for(let c=d;c<=7;c++){
+  const result=a+d+c;
+  const expression = multiply(...[a,d,c].map(e=>e===1?String(b):p(e)));
+  propose("mateixa-base-producte",1,[b,a,d,c],asSingle(expression,b),asPower(b,result),
+   keepBase+" Suma els exponents de tots els factors. Un factor sense exponent escrit té exponent 1.",
+   a+" + "+d+" + "+c+" = "+result+". El resultat és "+p(result)+".","power");
+ }
+ for(let a=4;a<=12;a++)for(let d=1;d<=4;d++)for(let c=d;c<=5;c++){
+  if(a<=d+c)continue;
+  const result=a-d-c;
+  const expression=frac(p(a),multiply(p(d),p(c)));
+  propose("mateixa-base-quocient",2,[b,a,d,c],asSingle(expression,b),asPower(b,result),
+   keepBase+" Suma els exponents del denominador i resta aquesta suma a l’exponent del numerador.",
+   a+" − ("+d+" + "+c+") = "+result+". El resultat és "+p(result)+".","power");
+ }
+ for(let a=2;a<=6;a++)for(let d=2;d<=5;d++)for(const c of [1,2,3]){
+  const result=a*d*c;
+  const inner="("+p(a)+")"+supers(d);
+  const expression=c===1?inner:"["+inner+"]"+supers(c);
+  const exponents=multiply(...(c===1?[a,d]:[a,d,c]));
+  propose("potencia-potencia",c===1?1:2,[b,a,d,c],asSingle(expression,b),asPower(b,result),
+   keepBase+" Multiplica els exponents, començant pels parèntesis interiors.",
+   exponents+" = "+result+". El resultat és "+p(result)+".","power");
+ }
+ for(let a=2;a<=5;a++)for(let d=2;d<=4;d++)for(let c=1;c<=4;c++){
+  const outer=a*d;
+  for(const op of ["+","−"]){
+   const result=op==="+"?outer+c:outer-c;
+   if(result<=0)continue;
+   const nested="("+p(a)+")"+supers(d);
+   const expression=op==="+"?multiply(nested,p(c)):frac(nested,p(c));
+   propose("propietats-combinades",2,[b,a,d,c,op],asSingle(expression,b),asPower(b,result),
+    "Resol primer la potència d’una potència. Després "+(op==="+"?"suma":"resta")+" els exponents perquè la base és la mateixa.",
+    a+" · "+d+" = "+outer+". Després, "+outer+" "+op+" "+c+" = "+result+". El resultat és "+p(result)+".","power");
+  }
+ }
+}
+
+for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=6;e++){
+ const base=a*b;
+ if(base===10)continue;
+ const product=multiply(power(a,e),power(b,e));
+ propose("mateix-exponent-producte",1,[a,b,e],
+  "Expressa "+product+" com una sola potència. Multiplica les bases i mantén l’exponent "+e+".",
+  asPower(base,e),"Si els exponents són iguals, multiplica les bases i conserva l’exponent.",
+  a+" · "+b+" = "+base+". El resultat és "+power(base,e)+".","power");
+ if(base**e<=8000){
+  propose("distribueix",1,[a,b,e,"producte"],"Calcula ("+multiply(a,b)+")"+supers(e)+".",base**e,
+   "Pots elevar els dos factors al mateix exponent i multiplicar els resultats.",
+   "("+multiply(a,b)+")"+supers(e)+" = "+product+" = "+multiply(a**e,b**e)+" = "+(base**e)+".");
+ }
+}
+
+for(let b=2;b<=7;b++)for(let quotient=2;quotient<=9;quotient++)for(let e=2;e<=5;e++){
+ const a=b*quotient;
+ const expression=frac(power(a,e),power(b,e));
+ if(a===10)continue;
+ propose("mateix-exponent-quocient",2,[a,b,e],
+  "Expressa "+expression+" com una sola potència. Divideix les bases i mantén l’exponent "+e+".",
+  asPower(quotient,e),"Si els exponents són iguals, divideix les bases i conserva l’exponent.",
+  frac(a,b)+" = "+quotient+". El resultat és "+power(quotient,e)+".","power");
+ if(quotient**e<=1200&&a**e<=20000){
+  const original="("+frac(a,b)+")"+supers(e);
+  propose("distribueix",1,[a,b,e,"quocient"],"Calcula "+original+".",quotient**e,
+   "Pots elevar el numerador i el denominador al mateix exponent i dividir els resultats.",
+   original+" = "+expression+" = "+frac(a**e,b**e)+" = "+(quotient**e)+".");
+ }
+}
+
+for(const [type,count] of [
+ ["lectura",40],["calcul",64],["quadrat",23],["suma-resta",85],
+ ["mateixa-base-producte",100],["mateixa-base-quocient",90],["potencia-potencia",70],
+ ["mateix-exponent-producte",82],["mateix-exponent-quocient",80],["propietats-combinades",108],["distribueix",90]
+]){
+ for(const q of selectEvenly(candidates.get(type),count))
+  add(q.level,q.type,q.values,q.prompt,q.answer,q.hint,q.why,q.format);
+}
+candidates.clear();
+
 const seen=new Set(), memoryKey="oca-potencies-1r-reptes-v1";
 try {
  const saved=JSON.parse(localStorage.getItem(memoryKey)||"[]");
@@ -158,14 +293,15 @@ function isCorrect(raw,q){
 }
 function showMath(element,text){
  element.replaceChildren();
- const fraction=/(\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+) ÷ (\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g;
+ const fraction=/⟦([^⟦⟧¦]+)¦([^⟦⟧¦]+)⟧|(\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+) ÷ (\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g;
  let offset=0;
  for(const match of text.matchAll(fraction)){
   element.append(text.slice(offset,match.index));
   const box=document.createElement("span"),top=document.createElement("span"),bottom=document.createElement("span");
   box.className="math-frac";box.setAttribute("role","img");
-  box.setAttribute("aria-label",match[1]+" dividit per "+match[2]);
-  top.textContent=match[1];bottom.textContent=match[2];box.append(top,bottom);element.append(box);
+  const numerator=match[1]??match[3],denominator=match[2]??match[4];
+  box.setAttribute("aria-label","Numerador: "+numerator+". Denominador: "+denominator+".");
+  top.textContent=numerator;bottom.textContent=denominator;box.append(top,bottom);element.append(box);
   offset=match.index+match[0].length;
  }
  element.append(text.slice(offset));
