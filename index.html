@@ -84,9 +84,17 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .cell[data-kind="Meta"]{--special-accent:#ffb74c}
 .cell.snake-tile[data-kind].target{outline-color:#282b64;outline-offset:-5px}
 @media(max-width:670px){.cell.snake-tile[data-kind]{border-width:2px}.cell.snake-tile[data-kind] .kind{padding:1px 2px}}
+.game-brand{display:flex;justify-content:flex-end;align-items:center}
+.game-brand a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;border-radius:5px}
+.game-brand img{display:block;width:min(154px,100%);height:auto;border-radius:4px}
+.brand-start{margin-top:12px}.brand-start+.setup{margin-top:0}
+.brand-dialog{margin-top:10px}
+body:has(#challenge[open]) .game-brand{visibility:hidden}
+@media(max-width:670px){.brand-game{grid-column:1/-1}.brand-game a{min-height:36px}}
 </style></head>
 <body><main id="start" class="start">
 <header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><h1>L’oca de <span>les potències</span></h1></header>
+<div class="game-brand brand-start"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div>
 <form id="setup" class="setup">
 <p class="materials-note"><span class="materials-icon" aria-hidden="true">✏️</span><strong>Prepara paper i llapis!</strong><span class="materials-detail">Els necessitaràs per resoldre alguns reptes.</span></p>
 <p>D’1 a 4 jugadors. Trieu una fitxa per persona.</p>
@@ -95,10 +103,10 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 <main id="game" class="game" hidden><section id="board" class="board" aria-label="Tauler de 64 caselles"></section>
 <aside class="side" aria-label="Jugadors, dau i instruccions"><h2 id="orderTitle">Ordre de joc</h2><div id="order" class="order"></div>
 <button id="die" class="die" aria-label="Tira el dau"><img id="dieArt" alt=""><span id="dieLabel">Tira el dau</span></button>
-<div id="guide" class="guide" role="status"></div><div class="prefs"><label for="volume">Volum</label><input id="volume" type="range" min="0" max="1" step=".05" value=".45"><label><input id="reduce" type="checkbox"> Menys moviment</label><button id="restart" class="action plain" type="button">Torna a l’inici</button></div></aside></main>
+<div id="guide" class="guide" role="status"></div><div class="prefs"><label for="volume">Volum</label><input id="volume" type="range" min="0" max="1" step=".05" value=".45"><label><input id="reduce" type="checkbox"> Menys moviment</label><button id="restart" class="action plain" type="button">Torna a l’inici</button></div><div class="game-brand brand-game"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div></aside></main>
 <dialog id="challenge" aria-labelledby="challengeTitle"><canvas id="questionArt" class="challenge-art" width="800" height="210" aria-hidden="true"></canvas><div class="challenge-body"><h2 id="challengeTitle"></h2><p id="question" class="prompt"></p><form id="answerForm"><label for="answer" id="answerLabel">La teva resposta</label><input id="answer" class="answer" inputmode="numeric" autocomplete="off" maxlength="24" required><div class="buttons"><button class="action">Comprova</button></div></form><p id="feedback" class="feedback" role="status"></p><button id="proceed" class="action" hidden>Continua</button></div></dialog>
-<dialog id="scene" aria-labelledby="sceneTitle"><canvas id="sceneArt" class="scene" width="800" height="300" aria-hidden="true"></canvas><h2 id="sceneTitle"></h2><p id="sceneText"></p><div class="buttons" id="sceneButtons"></div></dialog>
-<dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Informe de la partida</h2><p id="winnerText"></p><div class="score" id="scores"></div><div class="buttons"><button id="pdf" class="action">Descarrega el PDF</button><button id="replay" class="action">Torna a jugar</button><button id="reportBack" class="action plain">Tanca l’informe</button></div></dialog>
+<dialog id="scene" aria-labelledby="sceneTitle"><canvas id="sceneArt" class="scene" width="800" height="300" aria-hidden="true"></canvas><h2 id="sceneTitle"></h2><p id="sceneText"></p><div class="buttons" id="sceneButtons"></div><div class="game-brand brand-dialog"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div></dialog>
+<dialog id="report" aria-labelledby="reportTitle"><h2 id="reportTitle">Informe de la partida</h2><p id="winnerText"></p><div class="score" id="scores"></div><div class="buttons"><button id="pdf" class="action">Descarrega el PDF</button><button id="replay" class="action">Torna a jugar</button><button id="reportBack" class="action plain">Tanca l’informe</button></div><div class="game-brand brand-dialog"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div></dialog>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
