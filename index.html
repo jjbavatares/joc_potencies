@@ -309,7 +309,7 @@ function showMath(element,text){
  }
  element.append(text.slice(offset));
 }
-function caseType(n){
+function fixedTileType(n){
  if(n===0)return "Sortida";
  if(n===LAST)return "Meta";
  if(n===DEATH)return "Mort";
@@ -318,10 +318,19 @@ function caseType(n){
  if(DICE[n])return "Dau";
  return "";
 }
+const LIGHTNING=Array.from({length:LAST},(_,n)=>n).filter(n=>n%3===1&&!fixedTileType(n));
+function caseType(n){
+ return LIGHTNING.includes(n)?"Llamp":fixedTileType(n);
+}
 function route(n){
  if(n===DEATH)return {dest:0,death:true};
  if(n===LAST)return {dest:LAST,final:true};
  if(BRIDGES[n]||DICE[n])return {dest:BRIDGES[n]||DICE[n],special:caseType(n)};
+ const lightningIndex=LIGHTNING.indexOf(n);
+ if(lightningIndex!==-1){
+  const dest=LIGHTNING[lightningIndex+1]??LIGHTNING[lightningIndex-1];
+  return {dest,special:"Llamp"};
+ }
  if(n===GEESE.at(-1))return {dest:LAST,final:true,special:"Oca"};
  if(GEESE.includes(n)){
   const next=GEESE[GEESE.indexOf(n)+1];
@@ -385,6 +394,9 @@ function panel(c,n,type=""){
   for(const z of [40,65,91,117])shape(c,[[z,32],[z+5,32],[z+5,57],[z,57]],"#fff2d6",ink,2);
  }else if(type==="Dau"){
   burst(c,x,y,65,9,b,ink,n*.17);c.save();c.translate(x-20,y-23);c.rotate(n===26?.24:-.30);diceDrawing(c,n===26?2:5,46);c.restore();
+ }else if(type==="Llamp"){
+  burst(c,x,y,62,7+n%7,b,ink,n*.21);
+  shape(c,[[x-6,y-30],[x+13,y-30],[x+3,y-9],[x+20,y-9],[x-10,y+29],[x-2,y+2],[x-17,y+2]],"#ffe670");
  }else if(type==="Meta"||type==="Sortida"){
   burst(c,x,y,76,13,b,ink,n*.17);burst(c,x,y,36,5,"#fff7e2",ink,-Math.PI/2);
  }else{
@@ -395,9 +407,6 @@ function panel(c,n,type=""){
     shape(c,[[bx,100],[bx,100-bh],[bx+15,100-bh],[bx+15,100]],j%2?ink:b,null);
    }
    burst(c,x,y-9,24+n%12,5,"#fff5db",ink,n*.15);
-  }else if(variant===1||variant===4){
-   burst(c,x,y,62,7+n%7,b,ink,n*.21);
-   shape(c,[[x-6,y-30],[x+13,y-30],[x+3,y-9],[x+20,y-9],[x-10,y+29],[x-2,y+2],[x-17,y+2]],"#fff5da");
   }else{
    shape(c,[[0,87],[45,39],[102,55],[160,14],[160,100],[0,100]],b);
    ellipse(c,x-10,y,19+n%9,14+n%6,"#fff2d6");
@@ -739,7 +748,8 @@ async function playRoll(p,value){
   return;
  }
  if(effect.special){
-  msg("Casella "+land+" · "+effect.special+". Salta a la casella "+effect.dest+".");
+  const jump=effect.special==="Llamp"?"De llamp a llamp! ":effect.special+". ";
+  msg("Casella "+land+" · "+jump+"Salta a la casella "+effect.dest+".");
   await sleep(reduced()?0:500);await move(p,effect.dest,false);cells[effect.dest].classList.add("target");
  }
  if(effect.final&&!effect.goose){startFinal(p,origin);return;}
