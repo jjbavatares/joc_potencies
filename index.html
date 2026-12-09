@@ -115,8 +115,8 @@ const heroes=[
 const supers=n=>String(n).replace(/[0-9]/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
 const power=(b,e)=>b+supers(e);
 const bank=[];
-function add(level,type,values,prompt,answer,hint,why,format="number"){
- bank.push({id:type+":"+values.join(","),level,prompt,answer,hint,why,format,type,values});
+function add(level,type,values,prompt,answer,hint,why,format="number",alternatives=[]){
+ bank.push({id:type+":"+values.join(","),level,prompt,answer,hint,why,format,alternatives,type,values});
 }
 for(let b=2;b<=9;b++)for(let e=2;e<=6 && b**e<=50000;e++){
  const p=power(b,e), factors=Array(e).fill(b).join(" · ");
@@ -165,9 +165,9 @@ const asSingle = (expression,base) => "Expressa "+expression+" com una sola pot�
 const words = ["","u","dos","tres","quatre","cinc","sis","set","vuit","nou","deu","onze","dotze"];
 const smallBases = [2,3,4,5,6,7,8,9];
 const keepBase = "Mantén la base.";
-function propose(type,level,values,prompt,answer,hint,why,format="number") {
+function propose(type,level,values,prompt,answer,hint,why,format="number",alternatives=[]) {
  if(!candidates.has(type))candidates.set(type,[]);
- candidates.get(type).push({type,level,values,prompt,answer,hint,why,format});
+ candidates.get(type).push({type,level,values,prompt,answer,hint,why,format,alternatives});
 }
 
 for(const b of smallBases)for(const e of [2,3,4,5]){
@@ -257,10 +257,12 @@ for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=5;e++){
  const base=a*b;
  if(base===10||base>24)continue;
  const product=multiply(power(a,e),power(b,e));
- propose("mateix-exponent-producte",1,[a,b,e],
-  "Expressa "+product+" com una sola potència. Multiplica les bases i mantén l’exponent "+e+".",
-  asPower(base,e),"Si els exponents són iguals, multiplica les bases i conserva l’exponent.",
-  a+" · "+b+" = "+base+". El resultat és "+power(base,e)+".","power");
+ const sameBase=a===b;
+ const method=sameBase?"Mantén la base original o l’exponent original.":"Multiplica les bases i mantén l’exponent "+e+".";
+ const hint=sameBase?"Si mantens la base, suma els exponents. Si mantens l’exponent, multiplica les bases.":"Si els exponents són iguals, multiplica les bases i conserva l’exponent.";
+ const explanation=sameBase?product+" = "+power(a,e+e)+" = "+power(base,e)+".":a+" · "+b+" = "+base+". El resultat és "+power(base,e)+".";
+ propose("mateix-exponent-producte",1,[a,b,e],"Expressa "+product+" com una sola potència. "+method,
+  asPower(base,e),hint,explanation,"power",sameBase?[asPower(a,e+e)]:[]);
  if(base**e<=100){
   propose("distribueix",1,[a,b,e,"producte"],"Calcula ("+multiply(a,b)+")"+supers(e)+".",base**e,
    "Pots elevar els dos factors al mateix exponent i multiplicar els resultats.",
@@ -290,7 +292,7 @@ for(const [type,count] of [
  ["mateix-exponent-producte",60],["mateix-exponent-quocient",80],["propietats-combinades",128],["distribueix",12]
 ]){
  for(const q of selectEvenly(candidates.get(type),count))
-  add(q.level,q.type,q.values,q.prompt,q.answer,q.hint,q.why,q.format);
+  add(q.level,q.type,q.values,q.prompt,q.answer,q.hint,q.why,q.format,q.alternatives);
 }
 candidates.clear();
 
@@ -314,7 +316,10 @@ function parsePower(raw){
  return match?Number(match[1])+"^"+Number(match[2]):null;
 }
 function isCorrect(raw,q){
- if(q.format==="power")return parsePower(raw)===q.answer;
+ if(q.format==="power"){
+  const value=parsePower(raw);
+  return value===q.answer||q.alternatives.includes(value);
+ }
  const value=raw.trim().replace(/\s/g,"");
  return /^\d+$/.test(value)&&Number(value)===q.answer;
 }
