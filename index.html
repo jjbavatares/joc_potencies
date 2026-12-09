@@ -73,12 +73,13 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 @media(max-width:670px){.cell.finish .kind{font-size:.59rem}.cell.before-finish .num{right:7%}}
 .cover .game-icon{position:absolute;z-index:1;right:clamp(10px,2.4vw,27px);top:clamp(10px,2.4vw,27px);width:clamp(72px,17vw,160px);height:auto;aspect-ratio:1;border:3px solid #13162c;border-radius:20%;box-shadow:3px 4px #ffdf53}
 .cover h1{z-index:2}
-.setup .materials-note{padding:10px 12px;border-left:4px solid #2543a8;background:#e8efff;border-radius:4px}
+.setup .materials-note{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;margin:0 0 18px;padding:12px 14px;border:3px solid #13162c;border-radius:8px;box-shadow:3px 4px #13162c;background:#ffdf53;color:#13162c}.materials-icon{grid-row:span 2;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1}.materials-note strong{font-size:clamp(1.25rem,4vw,1.65rem);line-height:1.15}.materials-detail{font-size:1rem}
 </style></head>
 <body><main id="start" class="start">
 <header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><h1>L’oca de <span>les potències</span></h1></header>
-<form id="setup" class="setup"><p>D’1 a 4 jugadors. Trieu una fitxa per persona.</p>
-<p class="materials-note"><strong>Prepara paper i llapis.</strong> Els necessitaràs per resoldre alguns reptes.</p>
+<form id="setup" class="setup">
+<p class="materials-note"><span class="materials-icon" aria-hidden="true">✏️</span><strong>Prepara paper i llapis!</strong><span class="materials-detail">Els necessitaràs per resoldre alguns reptes.</span></p>
+<p>D’1 a 4 jugadors. Trieu una fitxa per persona.</p>
 <label>Nombre de jugadors <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
 <div id="entries"></div><button class="action">Comença la partida</button><p id="setupNotice" role="status"></p></form></main>
 <main id="game" class="game" hidden><section id="board" class="board" aria-label="Tauler de 64 caselles"></section>
