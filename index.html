@@ -74,6 +74,17 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .cover .game-icon{position:absolute;z-index:1;right:clamp(10px,2.4vw,27px);top:clamp(10px,2.4vw,27px);width:clamp(72px,17vw,160px);height:auto;aspect-ratio:1;border:3px solid #13162c;border-radius:20%;box-shadow:3px 4px #ffdf53}
 .cover h1{z-index:2}
 .setup .materials-note{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;margin:0 0 18px;padding:12px 14px;border:3px solid #13162c;border-radius:8px;box-shadow:3px 4px #13162c;background:#ffdf53;color:#13162c}.materials-icon{grid-row:span 2;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1}.materials-note strong{font-size:clamp(1.25rem,4vw,1.65rem);line-height:1.15}.materials-detail{font-size:1rem}
+.cell.snake-tile[data-kind]{border:3px solid var(--special-accent);box-shadow:0 0 0 1px #17192e,0 2px 3px #14162e;border-radius:var(--tile-round)}
+.cell.snake-tile[data-kind] .kind{background:var(--special-accent);color:#17162b;font-weight:950;padding:2px 5px}
+.cell[data-kind="Sortida"]{--special-accent:#d5efff}
+.cell[data-kind="Oca"]{--special-accent:#b5ed83}
+.cell[data-kind="Pont"]{--special-accent:#80e7fa}
+.cell[data-kind="Dau"]{--special-accent:#e0bbff}
+.cell[data-kind="Mort"]{--special-accent:#ff89ac}
+.cell[data-kind="Llamp"]{--special-accent:#ffe45c}
+.cell[data-kind="Meta"]{--special-accent:#ffb74c}
+.cell.snake-tile[data-kind].target{outline-color:#282b64;outline-offset:-5px}
+@media(max-width:670px){.cell.snake-tile[data-kind]{border-width:2px}.cell.snake-tile[data-kind] .kind{padding:1px 2px}}
 </style></head>
 <body><main id="start" class="start">
 <header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><h1>L’oca de <span>les potències</span></h1></header>
@@ -143,8 +154,8 @@ function selectEvenly(items, count) {
  if(items.length<count)throw new Error("Banc insuficient: "+items.length+" de "+count);
  return Array.from({length:count},(_,i)=>items[Math.floor((i+.5)*items.length/count)]);
 }
-for(const [type,count] of [["base",36],["exponent",36],["write",36],["value",20],["plus",30],["two",50]]) {
- bank.push(...selectEvenly(previous.filter(q=>q.type===type),count));
+for(const [type,count] of [["base",36],["exponent",36],["write",36],["value",15],["plus",30],["two",50]]) {
+ bank.push(...selectEvenly(previous.filter(q=>q.type===type&&(q.format==="power"||q.answer<=100)),count));
 }
 
 const candidates = new Map();
@@ -153,7 +164,7 @@ const asPower = (base,exponent) => base+"^"+exponent;
 const multiply = (...terms) => terms.join(" · ");
 const asSingle = (expression,base) => "Expressa "+expression+" com una sola potència amb base "+base+".";
 const words = ["","u","dos","tres","quatre","cinc","sis","set","vuit","nou","deu","onze","dotze"];
-const smallBases = [2,3,4,5,6,7,8,9,11,12];
+const smallBases = [2,3,4,5,6,7,8,9];
 const keepBase = "Mantén la base.";
 function propose(type,level,values,prompt,answer,hint,why,format="number") {
  if(!candidates.has(type))candidates.set(type,[]);
@@ -166,25 +177,35 @@ for(const b of smallBases)for(const e of [2,3,4,5]){
   "Identifica la base i l’exponent. «Al quadrat» indica 2 i «al cub» indica 3.",
   "La base és "+b+" i l’exponent és "+e+": "+power(b,e)+".","power");
 }
-for(let b=1;b<=40;b++)for(let e=1;e<=5;e++){
- if(b===10||(b>=2&&b<=9&&e>=2)||b**e>20000)continue;
+for(let b=1;b<=9;b++)for(let e=1;e<=5;e++){
+ if(b>1&&e>1)continue;
  const expanded = e===1?String(b):multiply(...Array(e).fill(b));
  propose("calcul",e<=2?0:1,[b,e],"Calcula el valor de "+power(b,e)+".",b**e,
   e===1?"Una potència d’exponent 1 és igual a la base.":"Escriu un producte de factors iguals a la base. L’exponent indica quants factors hi ha.",
   power(b,e)+" = "+expanded+(e>1?" = "+(b**e):"")+".");
 }
-for(let b=2;b<=27;b++){
- if(b===10)continue;
+for(let b=1;b<=9;b++){
  propose("quadrat",0,[b],"Completa □² = "+(b*b)+". Escriu la base positiva.",b,
   "Busca un nombre que, multiplicat per si mateix, doni el resultat indicat.",
   b+" · "+b+" = "+(b*b)+". La base és "+b+".");
+ propose("arrel",0,[b],"Calcula √"+(b*b)+".",b,
+  "Busca quin nombre positiu multiplicat per si mateix dona el nombre de dins de l’arrel.",
+  b+" · "+b+" = "+(b*b)+". Per tant, √"+(b*b)+" = "+b+".");
+ for(let c=1;c<=b;c++){
+  const solution="√"+(b*b)+" = "+b+" i √"+(c*c)+" = "+c+". ";
+  propose("arrels-operacions",1,[b,c,"+"],"Calcula √"+(b*b)+" + √"+(c*c)+".",b+c,
+   "Calcula cada arrel quadrada abans de sumar.",solution+b+" + "+c+" = "+(b+c)+".");
+  if(c<b)propose("arrels-operacions",1,[b,c,"−"],"Calcula √"+(b*b)+" − √"+(c*c)+".",b-c,
+   "Calcula cada arrel quadrada abans de restar.",solution+b+" − "+c+" = "+(b-c)+".");
+ }
 }
 
 for(let b=2;b<=8;b++)for(let c=2;c<=8;c++)for(const e of [2,3])for(const f of [2,3]){
  const x=b**e,y=c**f, a=power(b,e),z=power(c,f);
- if(x<=y)continue;
+ if(x<=y||x>100||y>100)continue;
  for(const op of ["+","−"]){
   const value=op==="+"?x+y:x-y;
+  if(value>100)continue;
   propose("suma-resta",1,[b,e,c,f,op],"Calcula "+a+" "+op+" "+z+".",value,
    "Calcula les dues potències abans de fer la suma o la resta.",
    a+" = "+x+" i "+z+" = "+y+". Així, "+x+" "+op+" "+y+" = "+value+".");
@@ -195,12 +216,13 @@ for(const b of smallBases){
  const p=e=>power(b,e);
  for(let a=1;a<=5;a++)for(let d=a;d<=6;d++)for(let c=d;c<=7;c++){
   const result=a+d+c;
+  if(result>12)continue;
   const expression = multiply(...[a,d,c].map(e=>e===1?String(b):p(e)));
   propose("mateixa-base-producte",1,[b,a,d,c],asSingle(expression,b),asPower(b,result),
    keepBase+" Suma els exponents de tots els factors. Un factor sense exponent escrit té exponent 1.",
    a+" + "+d+" + "+c+" = "+result+". El resultat és "+p(result)+".","power");
  }
- for(let a=4;a<=12;a++)for(let d=1;d<=4;d++)for(let c=d;c<=5;c++){
+ for(let a=4;a<=9;a++)for(let d=1;d<=4;d++)for(let c=d;c<=5;c++){
   if(a<=d+c)continue;
   const result=a-d-c;
   const expression=frac(p(a),multiply(p(d),p(c)));
@@ -210,6 +232,7 @@ for(const b of smallBases){
  }
  for(let a=2;a<=6;a++)for(let d=2;d<=5;d++)for(const c of [1,2,3]){
   const result=a*d*c;
+  if(result>16)continue;
   const inner="("+p(a)+")"+supers(d);
   const expression=c===1?inner:"["+inner+"]"+supers(c);
   const exponents=multiply(...(c===1?[a,d]:[a,d,c]));
@@ -221,7 +244,7 @@ for(const b of smallBases){
   const outer=a*d;
   for(const op of ["+","−"]){
    const result=op==="+"?outer+c:outer-c;
-   if(result<=0)continue;
+   if(result<=0||outer>12||result>12)continue;
    const nested="("+p(a)+")"+supers(d);
    const expression=op==="+"?multiply(nested,p(c)):frac(nested,p(c));
    propose("propietats-combinades",2,[b,a,d,c,op],asSingle(expression,b),asPower(b,result),
@@ -231,15 +254,15 @@ for(const b of smallBases){
  }
 }
 
-for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=6;e++){
+for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=5;e++){
  const base=a*b;
- if(base===10)continue;
+ if(base===10||base>24)continue;
  const product=multiply(power(a,e),power(b,e));
  propose("mateix-exponent-producte",1,[a,b,e],
   "Expressa "+product+" com una sola potència. Multiplica les bases i mantén l’exponent "+e+".",
   asPower(base,e),"Si els exponents són iguals, multiplica les bases i conserva l’exponent.",
   a+" · "+b+" = "+base+". El resultat és "+power(base,e)+".","power");
- if(base**e<=8000){
+ if(base**e<=100){
   propose("distribueix",1,[a,b,e,"producte"],"Calcula ("+multiply(a,b)+")"+supers(e)+".",base**e,
    "Pots elevar els dos factors al mateix exponent i multiplicar els resultats.",
    "("+multiply(a,b)+")"+supers(e)+" = "+product+" = "+multiply(a**e,b**e)+" = "+(base**e)+".");
@@ -249,12 +272,12 @@ for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=6;e++){
 for(let b=2;b<=7;b++)for(let quotient=2;quotient<=9;quotient++)for(let e=2;e<=5;e++){
  const a=b*quotient;
  const expression=frac(power(a,e),power(b,e));
- if(a===10)continue;
+ if(a===10||a>24)continue;
  propose("mateix-exponent-quocient",2,[a,b,e],
   "Expressa "+expression+" com una sola potència. Divideix les bases i mantén l’exponent "+e+".",
   asPower(quotient,e),"Si els exponents són iguals, divideix les bases i conserva l’exponent.",
   frac(a,b)+" = "+quotient+". El resultat és "+power(quotient,e)+".","power");
- if(quotient**e<=1200&&a**e<=20000){
+ if(a**e<=100){
   const original="("+frac(a,b)+")"+supers(e);
   propose("distribueix",1,[a,b,e,"quocient"],"Calcula "+original+".",quotient**e,
    "Pots elevar el numerador i el denominador al mateix exponent i dividir els resultats.",
@@ -263,9 +286,9 @@ for(let b=2;b<=7;b++)for(let quotient=2;quotient<=9;quotient++)for(let e=2;e<=5;
 }
 
 for(const [type,count] of [
- ["lectura",40],["calcul",64],["quadrat",23],["suma-resta",85],
- ["mateixa-base-producte",100],["mateixa-base-quocient",90],["potencia-potencia",70],
- ["mateix-exponent-producte",82],["mateix-exponent-quocient",80],["propietats-combinades",108],["distribueix",90]
+ ["lectura",32],["calcul",13],["quadrat",9],["arrel",9],["arrels-operacions",81],["suma-resta",85],
+ ["mateixa-base-producte",136],["mateixa-base-quocient",120],["potencia-potencia",72],
+ ["mateix-exponent-producte",60],["mateix-exponent-quocient",80],["propietats-combinades",128],["distribueix",12]
 ]){
  for(const q of selectEvenly(candidates.get(type),count))
   add(q.level,q.type,q.values,q.prompt,q.answer,q.hint,q.why,q.format);
@@ -328,8 +351,8 @@ function route(n){
  if(BRIDGES[n]||DICE[n])return {dest:BRIDGES[n]||DICE[n],special:caseType(n)};
  const lightningIndex=LIGHTNING.indexOf(n);
  if(lightningIndex!==-1){
-  const dest=LIGHTNING[lightningIndex+1]??LIGHTNING[lightningIndex-1];
-  return {dest,special:"Llamp"};
+  const dest=LIGHTNING[lightningIndex+1]??LAST;
+  return {dest,special:"Llamp",final:dest===LAST};
  }
  if(n===GEESE.at(-1))return {dest:LAST,final:true,special:"Oca"};
  if(GEESE.includes(n)){
@@ -533,6 +556,7 @@ function buildBoard(){
   if(n===LAST-1)el.classList.add("before-finish");
   art.width=160;art.height=100;art.setAttribute("aria-hidden","true");tileArt(art.getContext("2d"),n);
   num.className="num";num.textContent=n;tag.className="kind";tag.textContent=caseType(n);tag.hidden=!tag.textContent;
+  if(tag.textContent)el.setAttribute("data-kind",tag.textContent);
   pile.className="tokens";el.append(art,num,tag,pile);
   if(n<LAST){
    const [nextRow,nextCol]=path[n+1],arrow=document.createElement("span");
@@ -748,8 +772,8 @@ async function playRoll(p,value){
   return;
  }
  if(effect.special){
-  const jump=effect.special==="Llamp"?"De llamp a llamp! ":effect.special+". ";
-  msg("Casella "+land+" · "+jump+"Salta a la casella "+effect.dest+".");
+  const jump=effect.special==="Llamp"?(effect.final?"Últim llamp! ":"De llamp a llamp! "):effect.special+". ";
+  msg("Casella "+land+" · "+jump+(effect.final?"Ves directament a la meta.":"Salta a la casella "+effect.dest+"."));
   await sleep(reduced()?0:500);await move(p,effect.dest,false);cells[effect.dest].classList.add("target");
  }
  if(effect.final&&!effect.goose){startFinal(p,origin);return;}
