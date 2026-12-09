@@ -227,7 +227,7 @@ for(const b of smallBases){
   const expression=frac(p(a),multiply(p(d),p(c)));
   propose("mateixa-base-quocient",2,[b,a,d,c],asSingle(expression,b),asPower(b,result),
    keepBase+" Suma els exponents del denominador i resta aquesta suma a l’exponent del numerador.",
-   a+" − ("+d+" + "+c+") = "+result+". El resultat és "+p(result)+".","power");
+   "Al denominador, "+d+" + "+c+" = "+(d+c)+". Després, "+a+" − "+(d+c)+" = "+result+". El resultat és "+p(result)+".","power");
  }
  for(let a=2;a<=6;a++)for(let d=2;d<=5;d++)for(const c of [1,2,3]){
   const result=a*d*c;
@@ -308,12 +308,14 @@ function pick(level){
  try{localStorage.setItem(memoryKey,JSON.stringify([...seen]));}catch{}
  return q;
 }
-function isCorrect(raw,q){
+function parsePower(raw){
  const value=raw.trim().replace(/\s/g,"").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,s=>"^"+[...s].map(d=>"⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(d)).join(""));
- if(q.format==="power"){
-  const match=value.match(/^(\d+)\^(\d+)$/);
-  return !!match&&Number(match[1])+"^"+Number(match[2])===q.answer;
- }
+ const match=value.match(/^(\d+)(?:\^|\*\*)(\d+)$/);
+ return match?Number(match[1])+"^"+Number(match[2]):null;
+}
+function isCorrect(raw,q){
+ if(q.format==="power")return parsePower(raw)===q.answer;
+ const value=raw.trim().replace(/\s/g,"");
  return /^\d+$/.test(value)&&Number(value)===q.answer;
 }
 function showMath(element,text){
@@ -903,13 +905,18 @@ function ask(p,q,title,after){
  questionState={p,q,title,after,attempt:0,answers:[]};
  $("challengeTitle").textContent=title;showMath($("question"),q.prompt);paintQuestion($("questionArt"),q);
  $("answerForm").hidden=false;$("proceed").hidden=true;$("feedback").textContent="";$("feedback").className="feedback";
- $("answerLabel").textContent=q.format==="power"?"La teva resposta (format 2^3 per escriure 2³)":"La teva resposta";
+ $("answerLabel").textContent=q.format==="power"?"Escriu la potència (per exemple, 2^3 o 2³)":"La teva resposta";
  $("answer").inputMode=q.format==="power"?"text":"numeric";$("answer").value="";
  msg(title+". Llegeix el repte i respon.");
  $("challenge").showModal();$("answer").focus();
 }
 function reviewAnswer(raw){
  const s=questionState;if(!s||!raw.trim())return;
+ if(s.q.format==="power"&&!parsePower(raw)){
+  const message="Escriu la resposta com una sola potència (per exemple, 2^3 o 2³). Aquest intent no compta.";
+  showMath($("feedback"),message);$("feedback").className="feedback";
+  $("answer").value="";$("answer").focus();return;
+ }
  s.attempt++;s.answers.push(raw.trim());
  const right=isCorrect(raw,s.q);
  if(!right)$("answer").value="";
