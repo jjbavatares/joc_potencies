@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>L’oca de les potències</title>
+<link rel="icon" type="image/png" sizes="64x64" href="./icona-pestanya.png">
 <style>
 :root{--ink:#13162c;--paper:#fff8e4;--gold:#ffdf53;--red:#a8213b;--green:#146340;font-family:system-ui,sans-serif;color:var(--ink);background:#12162d}
 *{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #087bc9;outline-offset:3px}[hidden]{display:none!important}
@@ -70,9 +71,11 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .cell.before-finish .num{left:auto;right:9%}
 .cell.before-finish .route-arrow{right:auto;left:11%}
 @media(max-width:670px){.cell.finish .kind{font-size:.59rem}.cell.before-finish .num{right:7%}}
+.cover .game-icon{position:absolute;z-index:1;right:clamp(10px,2.4vw,27px);top:clamp(10px,2.4vw,27px);width:clamp(72px,17vw,160px);height:auto;aspect-ratio:1;border:3px solid #13162c;border-radius:20%;box-shadow:3px 4px #ffdf53}
+.cover h1{z-index:2}
 </style></head>
 <body><main id="start" class="start">
-<header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><h1>L’oca de <span>les potències</span></h1></header>
+<header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><h1>L’oca de <span>les potències</span></h1></header>
 <form id="setup" class="setup"><p>D’1 a 4 jugadors. Trieu una fitxa per persona.</p>
 <label>Nombre de jugadors <select id="count"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
 <div id="entries"></div><button class="action">Comença la partida</button><p id="setupNotice" role="status"></p></form></main>
