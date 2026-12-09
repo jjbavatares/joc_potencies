@@ -115,6 +115,27 @@ const heroes=[
 const supers=n=>String(n).replace(/[0-9]/g,d=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[d]);
 const power=(b,e)=>b+supers(e);
 const bank=[];
+// Descomponem la base en primers per trobar les altres maneres d’escriure el mateix valor.
+function equivalentPowers(answer){
+ const [base,exponent]=answer.split("^").map(Number);
+ const factors=[];
+ let remainder=base;
+ for(let prime=2;prime*prime<=remainder;prime++){
+  if(remainder%prime!==0)continue;
+  let amount=0;
+  while(remainder%prime===0){remainder/=prime;amount++;}
+  factors.push([BigInt(prime),amount*exponent]);
+ }
+ if(remainder>1)factors.push([BigInt(remainder),exponent]);
+ const equivalents=[];
+ for(let e=1;factors.length&&e<=Math.min(...factors.map(([,amount])=>amount));e++){
+  if(!factors.every(([,amount])=>amount%e===0))continue;
+  const b=factors.reduce((value,[prime,amount])=>value*prime**BigInt(amount/e),1n);
+  const option=b+"^"+e;
+  if(option!==answer&&b!==10n)equivalents.push(option);
+ }
+ return equivalents;
+}
 function add(level,type,values,prompt,answer,hint,why,format="number",alternatives=[]){
  bank.push({id:type+":"+values.join(","),level,prompt,answer,hint,why,format,alternatives,type,values});
 }
@@ -154,7 +175,11 @@ function selectEvenly(items, count) {
  return Array.from({length:count},(_,i)=>items[Math.floor((i+.5)*items.length/count)]);
 }
 for(const [type,count] of [["base",36],["exponent",36],["write",36],["value",15],["plus",30],["two",50]]) {
- bank.push(...selectEvenly(previous.filter(q=>q.type===type&&(q.format==="power"||q.answer<=100)),count));
+ const questions=selectEvenly(previous.filter(q=>q.type===type&&(q.format==="power"||q.answer<=100)),count);
+ for(const q of questions){
+  if(type==="write")q.alternatives=equivalentPowers(q.answer);
+  bank.push(q);
+ }
 }
 
 const candidates = new Map();
@@ -258,11 +283,11 @@ for(let a=2;a<=9;a++)for(let b=a;b<=9;b++)for(let e=2;e<=5;e++){
  if(base===10||base>24)continue;
  const product=multiply(power(a,e),power(b,e));
  const sameBase=a===b;
- const method=sameBase?"Mantén la base original o l’exponent original.":"Multiplica les bases i mantén l’exponent "+e+".";
  const hint=sameBase?"Si mantens la base, suma els exponents. Si mantens l’exponent, multiplica les bases.":"Si els exponents són iguals, multiplica les bases i conserva l’exponent.";
  const explanation=sameBase?product+" = "+power(a,e+e)+" = "+power(base,e)+".":a+" · "+b+" = "+base+". El resultat és "+power(base,e)+".";
- propose("mateix-exponent-producte",1,[a,b,e],"Expressa "+product+" com una sola potència. "+method,
-  asPower(base,e),hint,explanation,"power",sameBase?[asPower(a,e+e)]:[]);
+ const answer=asPower(base,e);
+ propose("mateix-exponent-producte",1,[a,b,e],"Expressa "+product+" com una sola potència.",
+  answer,hint,explanation,"power",equivalentPowers(answer));
  if(base**e<=100){
   propose("distribueix",1,[a,b,e,"producte"],"Calcula ("+multiply(a,b)+")"+supers(e)+".",base**e,
    "Pots elevar els dos factors al mateix exponent i multiplicar els resultats.",
@@ -274,10 +299,11 @@ for(let b=2;b<=7;b++)for(let quotient=2;quotient<=9;quotient++)for(let e=2;e<=5;
  const a=b*quotient;
  const expression=frac(power(a,e),power(b,e));
  if(a===10||a>24)continue;
+ const answer=asPower(quotient,e);
  propose("mateix-exponent-quocient",2,[a,b,e],
-  "Expressa "+expression+" com una sola potència. Divideix les bases i mantén l’exponent "+e+".",
-  asPower(quotient,e),"Si els exponents són iguals, divideix les bases i conserva l’exponent.",
-  frac(a,b)+" = "+quotient+". El resultat és "+power(quotient,e)+".","power");
+  "Expressa "+expression+" com una sola potència.",
+  answer,"Si els exponents són iguals, divideix les bases i conserva l’exponent.",
+  frac(a,b)+" = "+quotient+". El resultat és "+power(quotient,e)+".","power",equivalentPowers(answer));
  if(a**e<=100){
   const original="("+frac(a,b)+")"+supers(e);
   propose("distribueix",1,[a,b,e,"quocient"],"Calcula "+original+".",quotient**e,
@@ -808,12 +834,12 @@ function placeGhost(ghost,point){
  ghost.style.width=point.w+"px";ghost.style.height=point.h+"px";
  ghost.style.transform="translate("+(point.x-point.w/2)+"px,"+(point.y-point.h/2)+"px)";
 }
-function slide(ghost,from,to){
+function slide(ghost,from,to,stepMs){
  return new Promise(resolve=>{
   let start;
   function frame(now){
    start??=now;
-   const t=Math.min(1,(now-start)/STEP_MS);
+   const t=Math.min(1,(now-start)/stepMs);
    placeGhost(ghost,{
     x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,
     w:from.w+(to.w-from.w)*t,h:from.h+(to.h-from.h)*t,
@@ -823,7 +849,7 @@ function slide(ghost,from,to){
   requestAnimationFrame(frame);
  });
 }
-async function move(p,target,walk=true){
+async function move(p,target,walk=true,stepMs=STEP_MS){
  if(!walk){
   p.pos=target;render();sound("step");return;
  }
@@ -838,7 +864,7 @@ async function move(p,target,walk=true){
    const from=ghost?markerPosition(marker,board):null;
    p.pos+=Math.sign(target-p.pos);
    render();sound("step");
-   if(ghost)await slide(ghost,from,markerPosition(marker,board));else await sleep(STEP_MS);
+   if(ghost)await slide(ghost,from,markerPosition(marker,board),stepMs);else await sleep(stepMs);
   }
  }finally{
   ghost?.remove();marker.style.visibility="";
@@ -878,7 +904,8 @@ async function playRoll(p,value){
  }
  if(effect.special){
   msg("Casella "+land+" · "+effect.special+". "+(effect.final?"Ves directament a la meta.":"Desplaça’t fins a la casella "+effect.dest+"."));
-  await move(p,effect.dest);cells[effect.dest].classList.add("target");
+  const stepMs=effect.special==="Dau"?STEP_MS/2:STEP_MS;
+  await move(p,effect.dest,true,stepMs);cells[effect.dest].classList.add("target");
  }
  if(effect.final&&!effect.goose){startFinal(p,origin);return;}
  const prefix=effect.goose?"Oca · Casella "+land:effect.special?effect.special+" · Casella "+effect.dest:"Casella "+land;
@@ -931,7 +958,8 @@ function reviewAnswer(raw){
  }
  s.p.log.push({q:s.q,answers:s.answers,status:right?(s.attempt===1?"first":"help"):"wrong",final:s.title.startsWith("Prova final")});
  s.passed=right;
- showMath($("feedback"),(right?"Correcte! ":"Resposta incorrecta. ")+s.q.why);
+ const alternative=right&&s.q.format==="power"&&parsePower(raw)!==s.q.answer;
+ showMath($("feedback"),(alternative?"Correcte! La teva potència és equivalent. ":right?"Correcte! ":"Resposta incorrecta. ")+s.q.why);
  $("feedback").className="feedback "+(right?"right":"wrong");
  if(!right)$("game").classList.add("red-edge");
  sound(right?"good":"bad");
