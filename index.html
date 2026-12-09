@@ -71,7 +71,9 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .cell.before-finish .num{left:auto;right:9%}
 .cell.before-finish .route-arrow{right:auto;left:11%}
 @media(max-width:670px){.cell.finish .kind{font-size:.59rem}.cell.before-finish .num{right:7%}}
-.cover .game-icon{position:absolute;z-index:1;right:clamp(10px,2.4vw,27px);top:clamp(10px,2.4vw,27px);width:clamp(72px,17vw,160px);height:auto;aspect-ratio:1;border:3px solid #13162c;border-radius:20%;box-shadow:3px 4px #ffdf53}
+.cover-brand{position:absolute;z-index:3;top:clamp(10px,2.4vw,27px);right:clamp(10px,2.4vw,27px);width:clamp(72px,17vw,160px);display:grid;justify-items:center;gap:4px}
+.cover .game-icon{display:block;width:100%;height:auto;aspect-ratio:1;border:3px solid #13162c;border-radius:20%;box-shadow:3px 4px #ffdf53}
+@media(max-width:480px){.cover{min-height:310px}}
 .cover h1{z-index:2}
 .setup .materials-note{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;margin:0 0 18px;padding:12px 14px;border:3px solid #13162c;border-radius:8px;box-shadow:3px 4px #13162c;background:#ffdf53;color:#13162c}.materials-icon{grid-row:span 2;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1}.materials-note strong{font-size:clamp(1.25rem,4vw,1.65rem);line-height:1.15}.materials-detail{font-size:1rem}
 .cell.snake-tile[data-kind]{border:3px solid var(--special-accent);box-shadow:0 0 0 1px #17192e,0 2px 3px #14162e;border-radius:var(--tile-round)}
@@ -87,14 +89,13 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .game-brand{display:flex;justify-content:flex-end;align-items:center}
 .game-brand a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;border-radius:5px}
 .game-brand img{display:block;width:min(154px,100%);height:auto;border-radius:4px}
-.brand-start{margin-top:12px}.brand-start+.setup{margin-top:0}
+.cover-brand .brand-start{justify-content:center;width:100%}.cover-brand .brand-start a{justify-content:center;width:100%}.cover-brand .brand-start img{width:96%;border:1px solid #ffffff85}
 .brand-dialog{margin-top:10px}
 body:has(#challenge[open]) .game-brand{visibility:hidden}
 @media(max-width:670px){.brand-game{grid-column:1/-1}.brand-game a{min-height:36px}}
 </style></head>
 <body><main id="start" class="start">
-<header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><h1>L’oca de <span>les potències</span></h1></header>
-<div class="game-brand brand-start"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div>
+<header class="cover"><canvas id="cover" width="1024" height="420" aria-hidden="true"></canvas><div class="cover-brand"><img class="game-icon" src="./icona-oca.jpg" alt="Oca superheroïna" width="160" height="160"><div class="game-brand brand-start"><a href="https://jjbavatares.com" target="_blank" rel="noopener noreferrer"><img src="./logo-jjb.png" alt="JJB Avatares con IA" width="480" height="86"></a></div></div><h1>L’oca de <span>les potències</span></h1></header>
 <form id="setup" class="setup">
 <p class="materials-note"><span class="materials-icon" aria-hidden="true">✏️</span><strong>Prepara paper i llapis!</strong><span class="materials-detail">Els necessitaràs per resoldre alguns reptes.</span></p>
 <p>D’1 a 4 jugadors. Trieu una fitxa per persona.</p>
