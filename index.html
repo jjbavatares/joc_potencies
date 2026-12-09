@@ -81,7 +81,6 @@ dialog{max-width:min(610px,94vw);width:100%;max-height:90dvh;overflow:auto;backg
 .cell[data-kind="Pont"]{--special-accent:#80e7fa}
 .cell[data-kind="Dau"]{--special-accent:#e0bbff}
 .cell[data-kind="Mort"]{--special-accent:#ff89ac}
-.cell[data-kind="Llamp"]{--special-accent:#ffe45c}
 .cell[data-kind="Meta"]{--special-accent:#ffb74c}
 .cell.snake-tile[data-kind].target{outline-color:#282b64;outline-offset:-5px}
 @media(max-width:670px){.cell.snake-tile[data-kind]{border-width:2px}.cell.snake-tile[data-kind] .kind{padding:1px 2px}}
@@ -332,7 +331,7 @@ function showMath(element,text){
  }
  element.append(text.slice(offset));
 }
-function fixedTileType(n){
+function caseType(n){
  if(n===0)return "Sortida";
  if(n===LAST)return "Meta";
  if(n===DEATH)return "Mort";
@@ -341,19 +340,10 @@ function fixedTileType(n){
  if(DICE[n])return "Dau";
  return "";
 }
-const LIGHTNING=Array.from({length:LAST},(_,n)=>n).filter(n=>n%3===1&&!fixedTileType(n));
-function caseType(n){
- return LIGHTNING.includes(n)?"Llamp":fixedTileType(n);
-}
 function route(n){
  if(n===DEATH)return {dest:0,death:true};
  if(n===LAST)return {dest:LAST,final:true};
  if(BRIDGES[n]||DICE[n])return {dest:BRIDGES[n]||DICE[n],special:caseType(n)};
- const lightningIndex=LIGHTNING.indexOf(n);
- if(lightningIndex!==-1){
-  const dest=LIGHTNING[lightningIndex+1]??LAST;
-  return {dest,special:"Llamp",final:dest===LAST};
- }
  if(n===GEESE.at(-1))return {dest:LAST,final:true,special:"Oca"};
  if(GEESE.includes(n)){
   const next=GEESE[GEESE.indexOf(n)+1];
@@ -393,8 +383,9 @@ function hero(c,i,x,y,s){
  c.font="bold 14px system-ui";c.fillStyle="white";c.textAlign="center";c.fillText(icon,36,59);
  c.restore();
 }
-function panel(c,n,type=""){
- const [a,b]=palettes[(n*5+Math.floor(n/8))%palettes.length];
+function panel(c,n,type){
+ const colors={Oca:["#05803e","#bfff57"],Pont:["#1160bf","#ffd045"],Dau:["#7728c8","#f894ff"],Sortida:["#1467bb","#29eac8"]};
+ const [a,b]=colors[type]??["#231a3e","#ff6f80"];
  const dark=type==="Mort";c.fillStyle=dark?"#231a3e":a;c.fillRect(0,0,160,100);
  c.globalAlpha=.35;
  for(let y=4;y<100;y+=8)for(let x=4;x<160;x+=8)ellipse(c,x+(y%3),y,1.4+(n%4)*.26,1.4+(n%4)*.26,ink,null);
@@ -417,24 +408,8 @@ function panel(c,n,type=""){
   for(const z of [40,65,91,117])shape(c,[[z,32],[z+5,32],[z+5,57],[z,57]],"#fff2d6",ink,2);
  }else if(type==="Dau"){
   burst(c,x,y,65,9,b,ink,n*.17);c.save();c.translate(x-20,y-23);c.rotate(n===26?.24:-.30);diceDrawing(c,n===26?2:5,46);c.restore();
- }else if(type==="Llamp"){
-  burst(c,x,y,62,7+n%7,b,ink,n*.21);
-  shape(c,[[x-6,y-30],[x+13,y-30],[x+3,y-9],[x+20,y-9],[x-10,y+29],[x-2,y+2],[x-17,y+2]],"#ffe670");
- }else if(type==="Meta"||type==="Sortida"){
-  burst(c,x,y,76,13,b,ink,n*.17);burst(c,x,y,36,5,"#fff7e2",ink,-Math.PI/2);
- }else{
-  const variant=n%6;
-  if(variant===0||variant===3){
-   for(let j=0;j<10;j++){
-    const bx=j*18,bh=12+(j*13+n*19)%45;
-    shape(c,[[bx,100],[bx,100-bh],[bx+15,100-bh],[bx+15,100]],j%2?ink:b,null);
-   }
-   burst(c,x,y-9,24+n%12,5,"#fff5db",ink,n*.15);
-  }else{
-   shape(c,[[0,87],[45,39],[102,55],[160,14],[160,100],[0,100]],b);
-   ellipse(c,x-10,y,19+n%9,14+n%6,"#fff2d6");
-   burst(c,127,23+n%23,12+n%9,6,"#fff5db",ink);
-  }
+ }else if(type==="Sortida"){
+  burst(c,x,y,76,13,b,ink,n*.17);burst(c,x,y,36,5,"#ffe14b",ink,-Math.PI/2);
  }
 }
 function finishArt(c){
@@ -451,19 +426,142 @@ function finishArt(c){
  burst(c,126,21,11,4,"#fff4c4","#9d4e34");
  burst(c,33,66,9,4,"#fff4c4","#9d4e34");
 }
+// Cada casella normal té una il·lustració pròpia.
+const normalPictures=[
+ // llamp
+ [["p",1,43,4,70,4,52,30,72,30,31,66,39,39,21,39]],
+ // estel
+ [["s",1,49,35,30,5]],
+ // planeta
+ [["e",2,48,35,26,26],["l",3,6,44,24,44,67,26,90,25],["l",1,36,21,45,17]],
+ // coet
+ [["p",2,48,5,62,20,64,47,54,54,42,54,32,47,34,20],["e",3,48,28,7,7],["p",1,42,55,48,69,54,55],["l",0,33,40,25,53,36,50,59,50,71,53,63,40]],
+ // muntanyes
+ [["p",2,6,57,38,12,59,41,70,20,93,57],["p",3,24,32,38,12,53,33,43,29,39,33,34,28],["e",1,68,13,6,6]],
+ // onada
+ [["p",2,7,50,27,45,34,27,52,14,70,20,77,32,64,27,55,33,55,45,77,46,89,55,8,61],["l",3,13,54,32,51,43,37,48,26,60,22]],
+ // cactus
+ [["p",2,41,61,41,40,28,39,22,32,22,19,29,19,29,29,41,30,41,12,50,6,58,12,58,34,69,31,69,18,77,18,77,38,70,45,58,45,58,61],["p",1,30,60,68,60,62,71,36,71]],
+ // bolet
+ [["p",3,42,34,56,34,59,60,49,65,39,60],["p",0,13,36,20,20,33,10,57,8,76,15,86,33,72,43,28,43],["e",3,36,25,5,4],["e",3,62,23,6,4]],
+ // gemma
+ [["p",2,29,10,68,10,86,30,49,64,11,30],["l",3,12,30,86,30],["l",3,29,10,38,30,49,64,61,30,68,10]],
+ // campana
+ [["p",1,28,52,35,39,36,24,42,16,56,16,63,24,64,39,72,52],["e",0,50,58,7,7],["e",3,49,13,4,5]],
+ // corona
+ [["p",1,23,53,18,21,37,33,49,13,63,33,81,21,75,53],["e",0,49,42,5,5],["l",3,25,55,73,55]],
+ // escut
+ [["p",2,23,12,50,7,76,12,74,45,62,59,50,66,35,58,25,46],["s",1,50,34,15,5]],
+ // clau
+ [["p",1,40,27,85,27,85,44,78,44,78,37,68,37,68,47,62,47,61,36,40,36],["e",1,29,32,15,14],["e",3,27,32,5,5]],
+ // rellotge
+ [["e",0,50,34,28,28],["e",3,50,34,22,22],["l",2,50,18,50,35,65,41],["l",2,22,60,30,55],["l",2,70,55,78,60]],
+ // brúixola
+ [["e",2,49,35,29,29],["e",3,49,35,23,23],["p",0,62,18,54,40,35,54,43,32],["e",1,49,35,3,3]],
+ // telescopi
+ [["p",2,21,39,64,15,72,26,29,50],["p",0,63,13,74,7,85,24,73,31],["l",1,49,38,36,63],["l",1,49,38,63,63],["l",1,49,38,49,68]],
+ // bombeta
+ [["e",1,50,29,18,21],["p",2,40,44,60,44,58,59,43,59],["l",0,43,64,56,64],["l",0,25,23,16,17],["l",0,75,23,84,17],["l",0,49,4,49,0]],
+ // imant
+ [["p",0,23,13,39,13,39,39,45,47,55,47,61,39,61,13,77,13,77,41,72,51,64,59,55,64,45,64,35,59,28,51,23,41],["p",3,23,13,39,13,39,25,23,25],["p",3,61,13,77,13,77,25,61,25]],
+ // engranatge
+ [["s",2,50,35,30,10],["e",3,50,35,11,11],["e",0,50,35,3,3]],
+ // martell
+ [["p",1,46,31,58,31,58,66,46,66],["p",2,25,18,40,18,40,12,67,12,74,23,67,32,40,32,40,27,25,27]],
+ // tisores
+ [["e",0,28,51,9,10],["e",0,45,55,9,10],["l",2,34,44,74,12],["l",2,49,47,71,28],["e",1,51,39,3,3]],
+ // pinzell
+ [["p",2,42,34,70,8,77,15,52,42],["p",3,36,37,44,30,54,41,45,48],["p",0,36,38,25,46,24,60,14,65,32,64,43,56,45,48]],
+ // llibre
+ [["p",2,10,15,31,12,49,22,66,12,88,15,88,50,67,49,49,60,29,49,10,50],["l",3,16,21,31,19,49,29,65,19,82,21],["l",3,49,24,49,53]],
+ // sobre
+ [["p",2,14,16,86,16,86,57,14,57],["p",3,14,16,50,43,86,16],["e",0,50,41,5,5]],
+ // cofre
+ [["p",1,17,25,28,16,73,16,83,25,83,57,17,57],["l",2,17,35,83,35],["l",2,28,17,28,57],["l",2,72,17,72,57],["p",0,45,30,56,30,56,44,45,44]],
+ // globus
+ [["e",0,48,26,19,22],["p",0,44,48,52,48,49,53],["l",2,49,51,46,62,52,69],["l",3,38,24,39,18,44,15]],
+ // avió
+ [["p",3,10,31,88,10,68,54,51,44,39,59,40,40],["l",2,40,40,88,10],["l",2,40,40,51,44]],
+ // vaixell
+ [["p",1,51,9,51,49,75,49],["p",3,45,19,45,47,23,47],["p",0,13,50,86,50,73,63,26,63]],
+ // far
+ [["p",3,36,63,41,25,58,25,65,63],["p",0,38,23,49,12,60,23,57,32,41,32],["p",2,39,38,60,38,62,46,38,46],["l",1,34,17,14,12],["l",1,65,17,84,10]],
+ // molí
+ [["p",3,41,66,44,27,56,27,62,66],["p",2,45,24,23,10,28,5,51,21,70,4,75,11,56,27,76,45,71,51,51,33,32,51,26,44,45,26],["e",0,50,26,4,4]],
+ // castell
+ [["p",2,16,58,16,24,23,24,23,16,30,16,30,24,36,24,36,34,64,34,64,24,70,24,70,16,77,16,77,24,83,24,83,58],["p",1,42,58,42,45,48,39,53,39,59,45,59,58],["l",0,50,33,50,8,65,8,58,15,50,15]],
+ // piràmide
+ [["p",1,10,56,48,12,88,52,62,63],["p",0,48,12,88,52,62,63],["l",3,24,52,53,55],["l",3,34,40,49,42]],
+ // ploma
+ [["p",3,23,59,36,30,53,15,78,7,70,27,56,43,35,51],["l",2,17,66,58,26],["l",2,43,40,45,25]],
+ // papallona
+ [["p",0,48,28,28,10,11,16,15,35,32,43,23,58,39,61,48,43,58,61,74,57,67,43,83,33,87,16,69,10,52,27],["l",2,50,24,50,52],["e",1,25,24,5,5],["e",1,73,24,5,5]],
+ // petxina
+ [["p",0,49,59,21,49,12,35,14,26,26,17,39,14,50,9,63,14,76,17,86,27,87,37,75,49],["l",3,49,55,16,33],["l",3,49,55,35,16],["l",3,49,55,64,16],["l",3,49,55,85,34]],
+ // fulla
+ [["p",2,22,49,29,25,48,12,78,12,73,36,57,51,38,53],["l",3,17,61,66,21],["l",3,39,44,39,29],["l",3,47,37,64,37]],
+ // raïm
+ [["l",2,49,22,52,8,65,7],["e",0,39,27,9,9],["e",0,57,27,9,9],["e",0,30,41,9,9],["e",0,48,41,9,9],["e",0,65,41,9,9],["e",2,40,54,8,8],["e",2,56,54,8,8],["e",0,48,64,7,7]],
+ // pastanaga
+ [["p",1,22,61,29,38,42,21,52,19,63,28,65,39,49,52],["l",2,55,23,60,9,66,18,75,9,73,23],["l",0,30,42,39,47],["l",0,44,28,52,31]],
+ // flor
+ [["e",0,48,16,11,11],["e",0,64,29,11,11],["e",0,57,47,11,11],["e",0,38,47,11,11],["e",0,31,29,11,11],["e",1,48,32,10,10],["l",2,48,56,48,68]],
+ // lluna
+ [["p",1,65,10,46,15,35,29,36,43,47,55,66,56,54,64,34,61,20,48,16,30,25,15,46,8],["s",3,72,27,9,4]],
+ // arc de Sant Martí
+ [["l",0,13,54,18,37,31,24,48,19,66,24,79,37,85,54],["l",1,23,54,27,41,36,33,48,29,60,33,70,41,75,54],["l",2,33,54,36,46,48,39,59,46,64,54]],
+ // paraigua
+ [["p",0,10,37,17,23,30,14,49,10,67,14,81,23,88,37,69,35,62,40,53,36,45,36,35,40,27,35],["l",2,49,11,49,58,53,65,59,65,64,60]],
+ // bicicleta
+ [["e",3,22,49,14,14],["e",3,76,49,14,14],["l",2,22,49,40,26,54,50,22,49],["l",0,40,26,63,29,54,50,76,49,65,19,73,16],["l",2,34,24,45,24]],
+ // tambor
+ [["p",0,25,30,74,30,68,59,32,59],["e",3,49,30,25,8],["l",1,29,37,59,54,70,37],["l",2,22,10,48,23],["l",2,76,10,52,23]],
+ // nota musical
+ [["p",2,41,15,78,9,78,48,70,48,70,21,49,25,49,54,41,54],["e",0,39,54,11,7],["e",0,68,48,11,7]],
+ // baldufa
+ [["p",0,22,30,77,30,63,49,52,58,50,66,47,58,37,49],["e",1,49,30,28,7],["p",2,44,13,54,13,54,29,44,29],["l",3,15,60,29,63],["l",3,71,63,85,60]],
+ // petjades
+ [["e",2,30,52,10,8],["e",2,20,39,4,5],["e",2,29,35,4,5],["e",2,39,39,4,5],["e",0,69,26,10,8],["e",0,59,13,4,5],["e",0,68,9,4,5],["e",0,78,13,4,5]],
+];
+const normalTiles = Array.from({length:LAST},(_,i)=>i).filter(i=>!caseType(i));
+function normalArt(c,n){
+ const index=normalTiles.indexOf(n),drawing=normalPictures[index];
+ const [,back]=palettes[index%palettes.length];
+ const colors=["#dc6687","#ffd16a","#62b8c5","#fff4df"];
+ c.fillStyle="#fff4e2";c.fillRect(0,0,160,100);
+ ellipse(c,82,48,52,39,back,null);
+ c.fillStyle="#fff8eb7a";c.fillRect(0,0,160,100);
+ c.save();c.translate(35,12);c.scale(.93,1.04);
+ for(const [kind,color,...args] of drawing){
+  const fill=colors[color];
+  if(kind==="e")ellipse(c,...args,fill,ink,2.4);
+  if(kind==="s")burst(c,...args,fill,ink,-Math.PI/2);
+  if(kind==="p"){
+   const points=[];
+   for(let i=0;i<args.length;i+=2)points.push([args[i],args[i+1]]);
+   shape(c,points,fill,ink,2.4);
+  }
+  if(kind==="l"){
+   c.beginPath();c.moveTo(args[0],args[1]);
+   for(let i=2;i<args.length;i+=2)c.lineTo(args[i],args[i+1]);
+   c.lineWidth=3.5;c.lineCap="round";c.lineJoin="round";c.strokeStyle=fill;c.stroke();
+  }
+ }
+ c.restore();
+}
 function tileArt(c,n){
  if(n===LAST){finishArt(c);return;}
  const type=caseType(n);
+ if(!type){normalArt(c,n);return;}
  if(type==="Mort"){
-  c.fillStyle="#a69ab8";c.fillRect(0,0,160,100);
-  ellipse(c,82,51,43,35,"#d4c7e4",null);
+  c.fillStyle="#4a156f";c.fillRect(0,0,160,100);
+  burst(c,81,48,64,11,"#ef3b63",ink,-.13);
   shape(c,[[65,79],[65,35],[74,25],[91,25],[100,35],[100,79]],"#53516b");
   shape(c,[[80,36],[85,36],[85,45],[93,45],[93,50],[85,50],[85,64],[80,64],[80,50],[72,50],[72,45],[80,45]],"#e9e3ed",null);
   shape(c,[[55,79],[110,79],[113,85],[52,85]],"#6c6880");
  }else{
   panel(c,n,type);
  }
- c.fillStyle=type?"#fff8e5a6":"#fff8ebbb";c.fillRect(0,0,160,100);
 }
 
 function diceDrawing(c,value,s){
@@ -772,9 +870,8 @@ async function playRoll(p,value){
   return;
  }
  if(effect.special){
-  const jump=effect.special==="Llamp"?(effect.final?"Últim llamp! ":"De llamp a llamp! "):effect.special+". ";
-  msg("Casella "+land+" · "+jump+(effect.final?"Ves directament a la meta.":"Salta a la casella "+effect.dest+"."));
-  await sleep(reduced()?0:500);await move(p,effect.dest,false);cells[effect.dest].classList.add("target");
+  msg("Casella "+land+" · "+effect.special+". "+(effect.final?"Ves directament a la meta.":"Desplaça’t fins a la casella "+effect.dest+"."));
+  await move(p,effect.dest);cells[effect.dest].classList.add("target");
  }
  if(effect.final&&!effect.goose){startFinal(p,origin);return;}
  const prefix=effect.goose?"Oca · Casella "+land:effect.special?effect.special+" · Casella "+effect.dest:"Casella "+land;
@@ -784,8 +881,8 @@ async function playRoll(p,value){
   }
   if(effect.goose){
    msg("Has encertat el repte. Salta a l’oca de la casella "+effect.dest+".");
-   await move(p,effect.dest,false);cells[effect.dest].classList.add("target");
-   if(effect.final){await move(p,LAST,false);startFinal(p,origin);return;}
+   await move(p,effect.dest);cells[effect.dest].classList.add("target");
+   if(effect.final){await move(p,LAST);startFinal(p,origin);return;}
    nextTurn("D’oca a oca!",true);return;
   }
   nextTurn("Repte superat.");
